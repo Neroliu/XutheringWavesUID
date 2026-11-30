@@ -1102,7 +1102,7 @@ async def draw_char_detail_img(
 
         name = re.sub(r'[",，]+', "", _mz.name) if _mz.name else ""
         name = t(name, locale, partial=True)
-        if locale == 'en' and len(name) > 14 and ' ' in name:
+        if (locale == 'en' or name.isascii()) and len(name) > 14 and ' ' in name:
             mid = len(name) // 2
             left = name.rfind(' ', 0, mid)
             right = name.find(' ', mid)
@@ -2117,7 +2117,7 @@ async def draw_char_optimize_img(ev: Event, uid: str, char: str, user_id: str, w
             mz_bg_temp = await change_color(mz_bg_temp, shuxing_color)
         name = re.sub(r'[",，]+', "", _mz.name) if _mz.name else ""
         name = t(name, locale, partial=True)
-        if locale == "en" and len(name) > 14 and " " in name:
+        if (locale == "en" or name.isascii()) and len(name) > 14 and " " in name:
             mid = len(name) // 2
             left = name.rfind(" ", 0, mid)
             right = name.find(" ", mid)

@@ -96,7 +96,7 @@ def t(text: str, locale: Optional[str], partial: bool = False) -> str:
     匹配时会同时尝试 key 的原版和去标点版，以忽略中文标点差异。
     partial=True 时，对 text 中所有匹配的子串进行替换（按 key 从长到短匹配）。
     """
-    if not _enabled or not locale:
+    if not _enabled or not locale or locale == "chs":
         return text
     if not partial:
         entry = LOCALIZATION.get(text)
