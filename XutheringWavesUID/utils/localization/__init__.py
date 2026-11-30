@@ -13,7 +13,7 @@ _enabled = False
 _sorted_keys: List[str] = []
 
 # 标点无关匹配：去标点后的 key -> 原始 key
-_CJK_PUNCT_RE = re.compile(r'[，。！？；：、""''（）【】《》…—·～‧\s]')
+_CJK_PUNCT_RE = re.compile(r'[，。！？；：、"“”‘’（）【】《》…—·～‧\s]')
 _stripped_index: Dict[str, str] = {}
 _stripped_keys: Dict[str, str] = {}
 
@@ -30,7 +30,9 @@ class LocaleEntry(TypedDict, total=False):
 
 
 def _pick(entry: LocaleEntry, locale: str) -> Optional[str]:
-    """目标语言没有译文时退回英文"""
+    """目标语言没有译文时：繁体保留简体原文，其余退回英文"""
+    if locale == "cht":
+        return entry.get("cht")
     return entry.get(locale) or entry.get("en")
 
 
@@ -91,7 +93,7 @@ def t(text: str, locale: Optional[str], partial: bool = False) -> str:
     """将中文字符串转为目标语言的字符串。
 
     本地化未启用、locale 为空或 None 时原样返回。
-    若字典中无对应条目，也原样返回；有条目但缺目标语言时用英文。
+    若字典中无对应条目，也原样返回；有条目但缺目标语言时，繁体原样返回，其余用英文。
 
     匹配时会同时尝试 key 的原版和去标点版，以忽略中文标点差异。
     partial=True 时，对 text 中所有匹配的子串进行替换（按 key 从长到短匹配）。

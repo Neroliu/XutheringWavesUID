@@ -133,6 +133,25 @@ def _weapon_reson_text(level, locale: str = "") -> str:
     return f"{level}阶"
 
 
+_CJK_RE = re.compile(r"[\u3000-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]")
+
+
+def _wrap_chain_name(name: str) -> str:
+    """不含中日韩文字的长链名在最靠近中间的空格处折成两行"""
+    if len(name) <= 14 or " " not in name or _CJK_RE.search(name):
+        return name
+    mid = len(name) // 2
+    left = name.rfind(" ", 0, mid)
+    right = name.find(" ", mid)
+    if left == -1:
+        split_pos = right
+    elif right == -1:
+        split_pos = left
+    else:
+        split_pos = left if (mid - left) <= (right - mid) else right
+    return name[:split_pos] + "\n" + name[split_pos + 1:]
+
+
 ph_sort_name = [
     [("生命", "0"), ("攻击", "0"), ("防御", "0"), ("共鸣效率", "0%")],
     [
@@ -1101,18 +1120,7 @@ async def draw_char_detail_img(
             mz_bg_temp = await change_color(mz_bg_temp, shuxing_color)
 
         name = re.sub(r'[",，]+', "", _mz.name) if _mz.name else ""
-        name = t(name, locale, partial=True)
-        if (locale == 'en' or name.isascii()) and len(name) > 14 and ' ' in name:
-            mid = len(name) // 2
-            left = name.rfind(' ', 0, mid)
-            right = name.find(' ', mid)
-            if left == -1:
-                split_pos = right
-            elif right == -1:
-                split_pos = left
-            else:
-                split_pos = left if (mid - left) <= (right - mid) else right
-            name = name[:split_pos] + "\n" + name[split_pos + 1:]
+        name = _wrap_chain_name(t(name, locale, partial=True))
         if len(name) >= 8:
             draw_text_with_fallback(mz_bg_temp_draw, (147, 230), name, "white", waves_font_16, "mm")
         else:
@@ -2116,18 +2124,7 @@ async def draw_char_optimize_img(ev: Event, uid: str, char: str, user_id: str, w
         if _mz.unlocked:
             mz_bg_temp = await change_color(mz_bg_temp, shuxing_color)
         name = re.sub(r'[",，]+', "", _mz.name) if _mz.name else ""
-        name = t(name, locale, partial=True)
-        if (locale == "en" or name.isascii()) and len(name) > 14 and " " in name:
-            mid = len(name) // 2
-            left = name.rfind(" ", 0, mid)
-            right = name.find(" ", mid)
-            if left == -1:
-                split_pos = right
-            elif right == -1:
-                split_pos = left
-            else:
-                split_pos = left if (mid - left) <= (right - mid) else right
-            name = name[:split_pos] + "\n" + name[split_pos + 1:]
+        name = _wrap_chain_name(t(name, locale, partial=True))
         if len(name) >= 8:
             draw_text_with_fallback(mz_bg_temp_draw, (147, 230), name, "white", waves_font_16, "mm")
         else:
