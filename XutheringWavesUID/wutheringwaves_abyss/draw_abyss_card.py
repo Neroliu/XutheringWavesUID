@@ -1,8 +1,7 @@
+import asyncio
 from typing import Union
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
-
-from PIL import Image
 
 from gsuid_core.models import Event
 from gsuid_core.logger import logger
@@ -26,7 +25,7 @@ from ..utils.resource.RESOURCE_PATH import waves_templates
 from ..utils.image import (
     pil_to_b64,
     img_to_b64,
-    get_waves_bg,
+    get_waves_bg_b64,
     get_event_avatar,
     get_square_avatar_path,
     get_skill_branch_emblem_b64,
@@ -99,7 +98,7 @@ async def draw_abyss_img(ev: Event, uid: str, user_id: str, peek: bool = False) 
             return ABYSS_ERROR_MESSAGE_NO_DEEP
 
         avatar = await get_event_avatar(ev)
-        avatar_url = pil_to_b64(avatar, quality=75)
+        avatar_url = await asyncio.to_thread(pil_to_b64, avatar, quality=75)
 
         role_detail_info_map = await get_all_roleid_detail_info(uid)
         rover_map = await get_rover_detail_map(uid)
@@ -121,8 +120,7 @@ async def draw_abyss_img(ev: Event, uid: str, user_id: str, peek: bool = False) 
                 floor_name = floor_num_map.get(floor.floor, str(floor.floor))
 
                 try:
-                    abyss_bg = Image.open(TEXT_PATH / f"abyss_bg_{floor.floor}.jpg").convert("RGBA")
-                    abyss_bg_url = pil_to_b64(abyss_bg, quality=75)
+                    abyss_bg_url = img_to_b64(TEXT_PATH / f"abyss_bg_{floor.floor}.jpg", quality=75, bake=True)
                 except Exception:
                     abyss_bg_url = ""
 
@@ -175,17 +173,13 @@ async def draw_abyss_img(ev: Event, uid: str, user_id: str, peek: bool = False) 
                 "floors": floors_data,
             })
 
-        bg_img = get_waves_bg(bg = "bg4", crop=False)
-        bg_url = pil_to_b64(bg_img, quality=75)
+        bg_url = get_waves_bg_b64("bg4")
 
-        tower_name_bg = Image.open(TEXT_PATH / "tower_name_bg.png")
-        tower_name_bg_url = pil_to_b64(tower_name_bg)
+        tower_name_bg_url = img_to_b64(TEXT_PATH / "tower_name_bg.png")
 
-        star_full = Image.open(TEXT_PATH / "star_full.png")
-        star_full_url = pil_to_b64(star_full)
+        star_full_url = img_to_b64(TEXT_PATH / "star_full.png")
 
-        star_empty = Image.open(TEXT_PATH / "star_empty.png")
-        star_empty_url = pil_to_b64(star_empty)
+        star_empty_url = img_to_b64(TEXT_PATH / "star_empty.png")
 
         current_date = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=8))).strftime("%Y-%m-%d")
 

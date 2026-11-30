@@ -1,8 +1,8 @@
+import sys
 import json
 import random
 import string
 import asyncio
-import inspect
 from typing import Any, Dict, List, Tuple, Union, Literal, Mapping, Optional, AbstractSet
 
 import aiohttp
@@ -1155,7 +1155,7 @@ class WavesApi:
             header = await get_base_header()
 
         proxy_func = get_need_proxy_func()
-        if inspect.stack()[1].function in proxy_func or "all" in proxy_func:
+        if "all" in proxy_func or sys._getframe(1).f_code.co_name in proxy_func:
             proxy_url = get_local_proxy_url()
         else:
             proxy_url = None

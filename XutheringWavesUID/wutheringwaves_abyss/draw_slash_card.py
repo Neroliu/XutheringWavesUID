@@ -1,8 +1,7 @@
+import asyncio
 from typing import Union
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
-
-from PIL import Image
 
 from gsuid_core.logger import logger
 from gsuid_core.models import Event
@@ -29,7 +28,7 @@ from ..utils.resource.RESOURCE_PATH import waves_templates, SLASH_PATH, PLAYER_P
 from ..utils.image import (
     pil_to_b64,
     img_to_b64,
-    get_waves_bg,
+    get_waves_bg_b64,
     get_event_avatar,
     get_square_avatar_path,
     get_skill_branch_emblem_b64,
@@ -115,7 +114,7 @@ async def draw_slash_img(ev: Event, uid: str, user_id: str, peek: bool = False) 
 
         # 准备渲染数据
         avatar = await get_event_avatar(ev)
-        avatar_url = pil_to_b64(avatar, quality=75)
+        avatar_url = await asyncio.to_thread(pil_to_b64, avatar, quality=75)
 
         # 根据面板数据获取详细信息
         role_detail_info_map = await get_all_roleid_detail_info(uid) or {}
@@ -135,8 +134,7 @@ async def draw_slash_img(ev: Event, uid: str, user_id: str, peek: bool = False) 
         challenges_data = []
         for difficulty in reversed(slash_detail.difficultyList):
             # 加载难度背景
-            difficulty_bg = Image.open(TEXT_PATH / f"difficulty_{difficulty.difficulty}.png")
-            difficulty_bg_url = pil_to_b64(difficulty_bg, quality=75)
+            difficulty_bg_url = img_to_b64(TEXT_PATH / f"difficulty_{difficulty.difficulty}.png", quality=75, bake=True)
 
             for challenge in difficulty.challengeList:
                 if challenge.challengeId not in query_challenge_ids:
@@ -148,8 +146,7 @@ async def draw_slash_img(ev: Event, uid: str, user_id: str, peek: bool = False) 
                 # 加载分数背景
                 rank = challenge.get_rank()
                 if rank:
-                    score_bg = Image.open(TEXT_PATH / f"score_{rank}.png")
-                    score_bg_url = pil_to_b64(score_bg, quality=75)
+                    score_bg_url = img_to_b64(TEXT_PATH / f"score_{rank}.png", quality=75, bake=True)
                 else:
                     score_bg_url = ""
 
@@ -228,14 +225,11 @@ async def draw_slash_img(ev: Event, uid: str, user_id: str, peek: bool = False) 
                     "half_list": half_list,
                 })
 
-        bg_img = get_waves_bg(bg = "bg9", crop=False)
-        bg_url = pil_to_b64(bg_img, quality=75)
+        bg_url = get_waves_bg_b64("bg9")
 
-        title_bar = Image.open(TEXT_PATH / "title_bar.png")
-        title_bar_url = pil_to_b64(title_bar, quality=75)
+        title_bar_url = img_to_b64(TEXT_PATH / "title_bar.png", quality=75, bake=True)
 
-        role_hang_bg = Image.open(TEXT_PATH / "role_hang_bg.png")
-        role_hang_bg_url = pil_to_b64(role_hang_bg, quality=75)
+        role_hang_bg_url = img_to_b64(TEXT_PATH / "role_hang_bg.png", quality=75, bake=True)
 
         current_date = datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=8))).strftime("%Y-%m-%d")
 

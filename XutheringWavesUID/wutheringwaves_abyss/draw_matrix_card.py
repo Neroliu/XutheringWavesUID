@@ -1,9 +1,8 @@
 import time
+import asyncio
 from typing import Union
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
-
-from PIL import Image
 
 from gsuid_core.logger import logger
 from gsuid_core.models import Event
@@ -21,7 +20,7 @@ from ..utils.player_store import write_player_json
 from ..utils.queues.const import QUEUE_MATRIX_RECORD
 from ..utils.queues.queues import push_item
 from ..utils.resource.RESOURCE_PATH import PLAYER_PATH, MATRIX_PATH, waves_templates
-from ..utils.image import pil_to_b64, get_waves_bg, get_event_avatar, CHAIN_COLOR, get_skill_branch_emblem_b64
+from ..utils.image import pil_to_b64, img_to_b64, get_waves_bg_b64, get_event_avatar, CHAIN_COLOR, get_skill_branch_emblem_b64
 from ._colors import get_matrix_score_class
 from .period import get_matrix_period_number
 from .draw_matrix_card_pil import (
@@ -203,11 +202,7 @@ def _get_rank_detail_b64(rank: int) -> str:
 
 def _get_texture_b64(name: str) -> str:
     """获取 texture2d 目录下图片的 base64"""
-    path = TEXT_PATH / name
-    if path.exists():
-        img = Image.open(path)
-        return pil_to_b64(img, quality=75)
-    return ""
+    return img_to_b64(TEXT_PATH / name, quality=75, bake=True)
 
 
 def _resolve_mode_id(ev) -> int:
@@ -276,10 +271,9 @@ async def _get_common_context(ev: Event, uid: str, user_id: str, ck: str) -> Uni
     user_pref = await get_hide_uid_pref(uid, user_id, ev.bot_id)
 
     avatar = await get_event_avatar(ev)
-    avatar_url = pil_to_b64(avatar, quality=75)
+    avatar_url = await asyncio.to_thread(pil_to_b64, avatar, quality=75)
 
-    bg_img = get_waves_bg(bg="bg9", crop=False)
-    bg_url = pil_to_b64(bg_img, quality=75)
+    bg_url = get_waves_bg_b64("bg9")
 
     current_date = datetime.now(timezone.utc).astimezone(
         timezone(timedelta(hours=8))
