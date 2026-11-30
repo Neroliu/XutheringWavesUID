@@ -22,11 +22,16 @@ def _strip_punct(s: str) -> str:
     return _CJK_PUNCT_RE.sub('', s)
 
 
-class LocaleEntry(TypedDict):
+class LocaleEntry(TypedDict, total=False):
     cht: str
     en: str
     jp: str
     kr: str
+
+
+def _pick(entry: LocaleEntry, locale: str) -> Optional[str]:
+    """目标语言没有译文时退回英文"""
+    return entry.get(locale) or entry.get("en")
 
 
 LOCALIZATION: Dict[str, LocaleEntry] = {}
@@ -86,7 +91,7 @@ def t(text: str, locale: Optional[str], partial: bool = False) -> str:
     """将中文字符串转为目标语言的字符串。
 
     本地化未启用、locale 为空或 None 时原样返回。
-    若字典中无对应条目，也原样返回。
+    若字典中无对应条目，也原样返回；有条目但缺目标语言时用英文。
 
     匹配时会同时尝试 key 的原版和去标点版，以忽略中文标点差异。
     partial=True 时，对 text 中所有匹配的子串进行替换（按 key 从长到短匹配）。
@@ -101,13 +106,13 @@ def t(text: str, locale: Optional[str], partial: bool = False) -> str:
                 entry = LOCALIZATION[orig_key]
         if entry is None:
             return text
-        replacement = entry.get(locale)
+        replacement = _pick(entry, locale)
         return replacement if replacement else text
     # partial 模式：逐个替换匹配到的子串
     result = text
     for key in _sorted_keys:
         entry = LOCALIZATION[key]
-        replacement = entry.get(locale)
+        replacement = _pick(entry, locale)
         if not replacement:
             continue
         if key in result:
